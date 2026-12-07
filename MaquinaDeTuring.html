@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador de Máquina de Turing · 0ⁿ1ⁿ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Share+Tech+Mono&display=swap">
+<style>
+:root{--bg:#050912;--panel:#0b1424;--line:#17314d;--cy:#22e6ff;--mg:#ff3da8;--am:#ffb627;--ok:#2dffa0;--bad:#ff4d5e;--tx:#cfe6f5;--mut:#6f8aa3;
+--disp:'Orbitron','Segoe UI',sans-serif;--mono:'Share Tech Mono',Consolas,monospace;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 var(--mono);
+background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:44px 44px;background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% 0,#0a1c33cc,var(--bg) 75%);z-index:-1}
+header{padding:28px 20px 8px;max-width:1200px;margin:auto}
+h1{font:700 clamp(1.4rem,4vw,2.4rem)/1.1 var(--disp);margin:0;color:var(--cy);text-shadow:0 0 18px #22e6ff66;letter-spacing:.04em}
+header p{margin:6px 0 0;color:var(--mut)}
+main{max-width:1200px;margin:auto;padding:12px 20px 40px;display:grid;gap:16px;grid-template-columns:minmax(300px,380px) 1fr}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px;position:relative;min-width:0}
+section::before{content:"";position:absolute;top:-1px;left:-1px;width:22px;height:22px;border-top:2px solid var(--cy);border-left:2px solid var(--cy)}
+h2{font:500 .85rem var(--disp);color:var(--cy);margin:0 0 12px;letter-spacing:.08em}
+label{display:block;color:var(--mut);font-size:.8rem;margin:10px 0 3px}
+input[type=text],textarea{width:100%;background:#050c18;border:1px solid var(--line);color:var(--tx);font:inherit;padding:7px 9px;border-radius:3px}
+textarea{min-height:200px;resize:vertical;line-height:1.35}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{background:#0a2236;color:var(--cy);border:1px solid var(--cy);font:500 .78rem var(--disp);padding:8px 13px;border-radius:3px;cursor:pointer;letter-spacing:.05em}
+button:hover:not(:disabled){background:var(--cy);color:#001018;box-shadow:0 0 14px #22e6ff88}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.alt{color:var(--mg);border-color:var(--mg);background:#220a1a}
+button.alt:hover:not(:disabled){background:var(--mg);color:#1a0010;box-shadow:0 0 14px #ff3da888}
+.chips button{font:.8rem var(--mono);padding:4px 9px}
+.chips button.g{color:var(--ok);border-color:var(--ok);background:#06231a}
+.chips button.r{color:var(--bad);border-color:var(--bad);background:#260a10}
+.tapewrap{overflow-x:auto;padding:34px 4px 6px;scroll-behavior:smooth}
+.tape{display:flex;gap:4px;width:max-content;margin:auto}
+.cell{width:46px;text-align:center;position:relative}
+.cell b{display:block;height:50px;line-height:48px;border:1px solid var(--line);background:#050c18;font:700 1.35rem var(--disp);border-radius:3px;transition:.2s}
+.cell i{display:block;font:normal .7rem var(--mono);color:var(--mut);margin-top:3px}
+.cell.mark b{color:var(--am);border-color:#7a5a12}
+.cell.blank b{color:#25405a}
+.cell.head b{border-color:var(--mg);box-shadow:0 0 16px #ff3da8aa,inset 0 0 10px #ff3da844;color:#fff}
+.cell.head::before{content:"▼";position:absolute;top:-24px;left:0;right:0;color:var(--mg);font-size:1rem;text-shadow:0 0 8px var(--mg)}
+.cell.wrote b{animation:w .5s}
+@keyframes w{from{background:var(--mg)}to{background:#050c18}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.stat{border:1px solid var(--line);padding:8px 10px;border-radius:3px;background:#07101e}
+.stat small{color:var(--mut);display:block;font-size:.72rem}
+.stat span{font:500 1.05rem var(--disp);color:var(--cy)}
+#instr{margin-top:12px;padding:10px;border-left:3px solid var(--mg);background:#120a1a;min-height:44px}
+#res{margin-top:12px;font:700 1.1rem var(--disp);padding:10px;text-align:center;border:1px solid var(--line);border-radius:3px;color:var(--mut)}
+#res.ok{color:var(--ok);border-color:var(--ok);box-shadow:0 0 18px #2dffa044}
+#res.no{color:var(--bad);border-color:var(--bad);box-shadow:0 0 18px #ff4d5e44}
+#err{color:var(--bad);font-size:.82rem;margin-top:8px;white-space:pre-wrap}
+.hist{max-height:300px;overflow:auto;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+th{position:sticky;top:0;background:#0d1d33;color:var(--cy);text-align:left;font:500 .72rem var(--disp);padding:6px}
+td{padding:5px 6px;border-bottom:1px solid #102338;white-space:nowrap}
+tr:last-child td{background:#0c2236}
+.formal{color:var(--mut);font-size:.8rem;margin-top:10px;word-break:break-word}
+.full{grid-column:1/-1}
+.ok-t{color:var(--ok)}.no-t{color:var(--bad)}td button{font:.75rem var(--mono);padding:3px 8px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>TURING//LAB</h1>
+  <p>Simulador de Máquina de Turing · Lenguaje L = {0ⁿ1ⁿ | n ≥ 1}</p>
+</header>
+<main>
+  <section id="cfg">
+    <h2>DEFINICIÓN DE LA MÁQUINA</h2>
+    <label for="states">Estados Q (separados por coma)</label>
+    <input type="text" id="states" value="q0,q1,q2,q3,qA,qR">
+    <div class="row">
+      <div><label for="sigma">Alfabeto de entrada Σ</label><input type="text" id="sigma" value="0,1"></div>
+      <div><label for="gamma">Alfabeto de cinta Γ</label><input type="text" id="gamma" value="0,1,X,Y,B"></div>
+    </div>
+    <div class="row">
+      <div><label for="blank">Símbolo blanco</label><input type="text" id="blank" value="B"></div>
+      <div><label for="q0">Estado inicial</label><input type="text" id="q0" value="q0"></div>
+    </div>
+    <div class="row">
+      <div><label for="acc">Estados de aceptación</label><input type="text" id="acc" value="qA"></div>
+      <div><label for="rej">Estados de rechazo</label><input type="text" id="rej" value="qR"></div>
+    </div>
+    <label for="trans">Transiciones: estado, lee, nuevo estado, escribe, mov (L/R/S)</label>
+    <textarea id="trans" spellcheck="false"># Marca un 0 como X y busca el 1 correspondiente
+q0,0,q1,X,R
+q1,0,q1,0,R
+q1,Y,q1,Y,R
+q1,1,q2,Y,L
+# Regresa al inicio (hasta la última X)
+q2,0,q2,0,L
+q2,Y,q2,Y,L
+q2,X,q0,X,R
+# Sin ceros pendientes: solo deben quedar Y
+q0,Y,q3,Y,R
+q3,Y,q3,Y,R
+q3,B,qA,B,R
+# Cualquier caso sin regla rechaza la cadena
+q0,1,qR,1,S
+q0,B,qR,B,S</textarea>
+    <div id="err"></div>
+    <div class="formal" id="formal"></div>
+  </section>
+
+  <div style="display:grid;gap:16px;min-width:0">
+    <section>
+      <h2>ENTRADA Y CONTROL</h2>
+      <label for="inp">Cadena a procesar</label>
+      <input type="text" id="inp" value="000111" autocomplete="off">
+      <div class="chips btns" id="chips"></div>
+      <div class="btns">
+        <button id="bLoad">Cargar</button>
+        <button id="bStep" disabled>Paso</button>
+        <button id="bRun" disabled>Ejecutar</button>
+        <button id="bPause" class="alt" disabled>Pausar</button>
+        <button id="bReset" class="alt">Reiniciar</button>
+      </div>
+      <label for="speed">Velocidad automática</label>
+      <input type="range" id="speed" min="50" max="1200" value="500" style="width:100%;accent-color:var(--cy)">
+    </section>
+
+    <section>
+      <h2>CINTA Y CABEZAL</h2>
+      <div class="tapewrap" id="tw"><div class="tape" id="tape"></div></div>
+      <div class="stats">
+        <div class="stat"><small>Estado actual</small><span id="sState">—</span></div>
+        <div class="stat"><small>Símbolo leído</small><span id="sRead">—</span></div>
+        <div class="stat"><small>Posición</small><span id="sPos">—</span></div>
+        <div class="stat"><small>Pasos</small><span id="sSteps">0</span></div>
+      </div>
+      <div id="instr">Carga una cadena para comenzar.</div>
+      <div id="res">SIN EJECUTAR</div>
+    </section>
+  </div>
+
+  <section class="full">
+    <h2>HISTORIAL DE MOVIMIENTOS</h2>
+    <div class="hist" id="hist">
+      <table><thead><tr><th>#</th><th>Estado</th><th>Lee</th><th>Siguiente</th><th>Escribe</th><th>Mov</th><th>Cinta</th></tr></thead><tbody id="hb"></tbody></table>
+    </div>
+  </section>
+  <section class="full">
+    <h2>EJEMPLOS PREDETERMINADOS</h2>
+    <p style="margin:0 0 8px;color:var(--mut)">Cadenas válidas e inválidas ya cargadas. Compara el resultado esperado con el que produce la máquina y pulsa Ver para recorrerla paso a paso.</p>
+    <div class="btns" style="margin:0 0 10px"><button id="bAll">Probar todos</button></div>
+    <div class="hist"><table><thead><tr><th>Cadena</th><th>Tipo</th><th>Esperado</th><th>Obtenido</th><th>Pasos</th><th>Prueba</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let M, tape, head, state, steps, timer = null, done = true, wrote = -1, hbRows = [];
+
+const split = s => s.split(',').map(x => x.trim()).filter(Boolean);
+
+function parse() {
+  const m = { Q: split($('states').value), S: split($('sigma').value), G: split($('gamma').value),
+    B: $('blank').value.trim() || 'B', q0: $('q0').value.trim(), A: split($('acc').value), R: split($('rej').value), d: {} };
+  if (!m.G.includes(m.B)) m.G.push(m.B);
+  const e = [];
+  $('trans').value.split('\n').forEach((raw, i) => {
+    const l = raw.split('#')[0].trim(); if (!l) return;
+    const p = l.split(',').map(x => x.trim()), n = 'Línea ' + (i + 1) + ': ';
+    if (p.length !== 5 || !'LRS'.includes(p[4]) || p[4].length !== 1) { e.push(n + 'formato inválido (estado,lee,nuevo,escribe,L/R/S)'); return; }
+    const [q, a, r, w, mv] = p;
+    if (!m.Q.includes(q) || !m.Q.includes(r)) e.push(n + 'estado que no está en Q');
+    if (!m.G.includes(a) || !m.G.includes(w)) e.push(n + 'símbolo que no está en Γ');
+    if (m.d[q + '|' + a]) e.push(n + 'transición duplicada (la máquina debe ser determinista)');
+    m.d[q + '|' + a] = { q, a, r, w, mv };
+  });
+  if (!m.Q.includes(m.q0)) e.push('El estado inicial no está en Q');
+  m.A.concat(m.R).forEach(q => { if (!m.Q.includes(q)) e.push('Estado final desconocido: ' + q); });
+  m.S.forEach(s => { if (!m.G.includes(s)) e.push('Σ debe estar contenido en Γ: ' + s); });
+  return { m, e };
+}
+
+function formal() {
+  const { m } = parse();
+  $('formal').innerHTML = 'M = (Q, Σ, Γ, δ, q₀, B, F)<br>Q={' + m.Q + '} · Σ={' + m.S + '} · Γ={' + m.G + '}<br>q₀=' + m.q0 + ' · B=' + m.B + ' · F={' + m.A + '} · rechazo={' + m.R + '}';
+}
+
+function load() {
+  stop();
+  const { m, e } = parse();
+  const s = $('inp').value.trim();
+  const bad = [...s].filter(c => !m.S.includes(c));
+  if (bad.length) e.push('La cadena tiene símbolos fuera de Σ: ' + [...new Set(bad)].join(', '));
+  $('err').textContent = e.join('\n');
+  if (e.length) return;
+  M = m; tape = s ? [...s] : [M.B]; head = 0; state = M.q0; steps = 0; done = false; wrote = -1; hbRows = [];
+  $('hb').innerHTML = '';
+  $('instr').textContent = 'Cinta cargada. Presiona Paso o Ejecutar.';
+  setRes(null); check(); draw();
+}
+
+function setRes(r, msg) {
+  const el = $('res');
+  el.className = r === true ? 'ok' : r === false ? 'no' : '';
+  el.textContent = r === null ? 'EN PROCESO' : (r ? '✔ CADENA ACEPTADA' : '✘ CADENA RECHAZADA') + (msg ? ' · ' + msg : '');
+}
+
+function check() {
+  if (M.A.includes(state)) { finish(true); return true; }
+  if (M.R.includes(state)) { finish(false, 'estado de rechazo ' + state); return true; }
+  return false;
+}
+function finish(ok, msg) { done = true; stop(); setRes(ok, msg); ctl(); }
+
+function step() {
+  if (!M || done) return;
+  const sym = tape[head], t = M.d[state + '|' + sym];
+  if (!t) {
+    $('instr').innerHTML = 'δ(' + state + ', ' + sym + ') no está definida → rechazo implícito';
+    finish(false, 'sin transición'); draw(); return;
+  }
+  const row = [++steps, state, sym, t.r, t.w, t.mv];
+  tape[head] = t.w; wrote = head; state = t.r;
+  $('instr').innerHTML = 'δ(' + t.q + ', ' + t.a + ') = (' + t.r + ', ' + t.w + ', ' + t.mv + ') &nbsp;·&nbsp; leyó <b>' + t.a + '</b>, escribió <b>' + t.w + '</b>, movió ' + (t.mv === 'R' ? 'a la derecha' : t.mv === 'L' ? 'a la izquierda' : 'sin mover');
+  if (t.mv === 'R') head++; else if (t.mv === 'L') head--;
+  if (head < 0) { tape.unshift(M.B); head = 0; wrote++; }
+  while (head >= tape.length) tape.push(M.B);
+  const tr = document.createElement('tr');
+  tr.innerHTML = row.map(x => '<td>' + x + '</td>').join('') + '<td>' + tape.map((c, i) => i === head ? '[' + c + ']' : c).join(' ') + '</td>';
+  $('hb').appendChild(tr);
+  $('hist').scrollTop = 1e9;
+  if (!check()) setRes(null);
+  draw();
+}
+
+function draw() {
+  const pad = 3, cells = [];
+  for (let i = -pad; i < tape.length + pad; i++) {
+    const c = i >= 0 && i < tape.length ? tape[i] : M.B;
+    const cls = ['cell', c === M.B ? 'blank' : '', 'XY'.includes(c) && c !== M.B ? 'mark' : '', i === head ? 'head' : '', i === wrote ? 'wrote' : ''].join(' ');
+    cells.push('<div class="' + cls + '"><b>' + (c === M.B ? '␣' : c) + '</b><i>' + i + '</i></div>');
+  }
+  $('tape').innerHTML = cells.join('');
+  const h = $('tape').querySelector('.head');
+  if (h) $('tw').scrollLeft = h.offsetLeft - $('tw').clientWidth / 2 + 23;
+  $('sState').textContent = state; $('sRead').textContent = tape[head] === M.B ? '␣' : tape[head];
+  $('sPos').textContent = head; $('sSteps').textContent = steps;
+  ctl();
+}
+
+function ctl() {
+  const can = M && !done;
+  $('bStep').disabled = !can; $('bRun').disabled = !can || timer !== null; $('bPause').disabled = timer === null;
+}
+function run() {
+  if (!M || done || timer) return;
+  const tick = () => { step(); if (!done) timer = setTimeout(tick, +$('speed').value); else timer = null; ctl(); };
+  timer = setTimeout(tick, 0); ctl();
+}
+function stop() { if (timer) { clearTimeout(timer); timer = null; } ctl(); }
+function reset() { stop(); M = null; done = true; $('hb').innerHTML = ''; $('tape').innerHTML = ''; ['sState', 'sRead', 'sPos'].forEach(i => $(i).textContent = '—'); $('sSteps').textContent = 0; $('instr').textContent = 'Carga una cadena para comenzar.'; $('res').className = ''; $('res').textContent = 'SIN EJECUTAR'; $('err').textContent = ''; ctl(); }
+
+$('bLoad').onclick = load; $('bStep').onclick = step; $('bRun').onclick = run;
+$('bPause').onclick = stop; $('bReset').onclick = reset;
+$('inp').addEventListener('keydown', e => { if (e.key === 'Enter') load(); });
+['states', 'sigma', 'gamma', 'blank', 'q0', 'acc', 'rej'].forEach(i => $(i).addEventListener('input', formal));
+
+const tests = [['01', 1, 'Válida simple'], ['0011', 1, 'Válida'], ['000111', 1, 'Válida de mayor longitud'], ['00001111', 1, 'Válida'], ['0000011111', 1, 'Válida'],
+  ['001', 0, 'Más ceros que unos'], ['011', 0, 'Más unos que ceros'], ['00011', 0, 'Cantidades diferentes'], ['0111', 0, 'Cantidades diferentes'],
+  ['0101', 0, 'Orden incorrecto'], ['111000', 0, 'Orden incorrecto'], ['1100', 0, 'Orden incorrecto'], ['10', 0, 'Orden incorrecto']];
+function simulate(s) {
+  const { m, e } = parse(); if (e.length) return null;
+  let t = s ? [...s] : [m.B], h = 0, q = m.q0, n = 0;
+  while (n < 10000) {
+    if (m.A.includes(q)) return { ok: true, n };
+    if (m.R.includes(q)) return { ok: false, n };
+    const r = m.d[q + '|' + t[h]]; if (!r) return { ok: false, n };
+    t[h] = r.w; q = r.r; n++;
+    if (r.mv === 'R') h++; else if (r.mv === 'L') h--;
+    if (h < 0) { t.unshift(m.B); h = 0; } while (h >= t.length) t.push(m.B);
+  }
+  return { ok: false, n };
+}
+function runAll() {
+  $('tb').innerHTML = tests.map(([s, g, d]) => {
+    const r = simulate(s), got = r ? (r.ok ? 'Aceptada' : 'Rechazada') : 'Error en definición', pass = r && r.ok === !!g;
+    return '<tr><td><b>' + s + '</b></td><td>' + d + '</td><td class="' + (g ? 'ok-t' : 'no-t') + '">' + (g ? 'Aceptada' : 'Rechazada') + '</td><td class="' + (r && r.ok ? 'ok-t' : 'no-t') + '">' + got + '</td><td>' + (r ? r.n : '—') + '</td><td class="' + (pass ? 'ok-t' : 'no-t') + '">' + (pass ? '✔ correcta' : '✘ falla') + '</td><td><button data-s="' + s + '">Ver</button></td></tr>';
+  }).join('');
+}
+$('bAll').onclick = runAll;
+$('tb').onclick = e => { const s = e.target.dataset.s; if (s) { $('inp').value = s; load(); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
+$('chips').innerHTML = tests.map(([s, g]) => '<button class="' + (g ? 'g' : 'r') + '" data-s="' + s + '">' + s + '</button>').join('');
+$('chips').onclick = e => { const s = e.target.dataset.s; if (s) { $('inp').value = s; load(); } };
+formal(); load(); runAll();
+</script>
+</body>
+</html>
